@@ -1,0 +1,353 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{subcaption}
+\usepackage{cite}
+
+\title{Two-Stage Deep Learning Framework for Concrete Crack Detection and Surface Type Classification using SDNET2018}
+
+\author{Salih Deniz Ünal \\ 2090595 \\ DI504 - Foundations of Deep Learning}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In this paper, two-stage deep learning framework for concrete crack detection and surface type classification using SDNET2018 dataset is proposed. The first stage, crack detection, classifies whether the given image contains cracks or not. If the first stage detects crack in the image, the second stage, surface type classification, classifies the surface type. For both stages ResNet18 models are manually optimized and used.
+\end{abstract}
+
+\section{Introduction}
+Maintenance and health monitoring are critical parts of structural engineering. Structural elements, especially the concrete can get damaged under earthquake or other loading conditions. Different types of surfaces should be monitored differently since a crack formation and propagation on a load carrying wall might cause failure of the element, hence the structure, while it can be repaired and not cause major problems on a pavement. Detecting and identifying these cracks is crucial for health monitoring and maintenance. Traditional techniques rely on human, therefore they are time consuming and prone to error.
+
+With the growing deep learning techniques for image classification convolutional neural networks have been used for crack detection. However, most of the researches on this area mainly focus on the crack detection, and ignores the type of the surface that the crack is detected. Combining the crack detection with surface type classification can be useful for prioritization of maintenance of the structure.
+
+This project proposes a two-staged deep learning pipeline, while the first stage is to detect if there is a crack or not, and the second stage determines the surface type. The widely used SDNET2018 dataset is a perfect fit for this project since it has labels for crack/non-crack and labels for surface types such as bridge deck, wall, and pavement.
+
+\section{Literature Review}
+There are several studies that use SDNET2018 to develop deep learning models for crack detection. The publishers of the database Dorafshan et al. used well known CNN architecture AlexNet with fine tuning and transfer learning methods. The classification accuracies are 90.45\% with fine tuning (FT) and 91.92\% with transfer learning (TL) for bridge decks, 87.54\% (FT) and 89.31\% (TL) for walls, and 94.86\% (FT) and 95.52\% (TL) for pavements \cite{dorafshan2018} . This study shows the effectiveness of CNN based approaches on different surfaces under challenging conditions.
+
+Another research conducted by Zhao et al. uses UmNet model to enhance the results obtained by AlexNet. Their results show improvements of the accuracy baseline of AlexNet by 3.74\%, 3.17\%, and 5.74\% on bridge decks, pavements, and walls, respectively \cite{zhao2021}. Also, in this study grayscale preprocessing has applied to convert the images to a lighter version and reduce memory usage and training time without decreasing the accuracy.
+
+These studies show that using deep learning methods would be very accurate and effective in real life conditions for automated crack detection on concrete elements. Combining the crack detection with surface type classification could further provide more useful information for maintenance prioritization and decisions.
+
+\section{Dataset}
+The SDNET2018 dataset will be used for this project. It is published by Maguire et al. at Utah State University, and publicly available for training, validation, and benchmarking of AI based crack detection algorithms for concrete \cite{maguire2018}. The dataset has over 56,000 images of crack and non-crack concretes from different surface types: bridge decks, walls and pavements. Also, the variety of the images are increased by including obstructions such as shadows, edges, holes, and background debris. This variety provides challenging conditions for deep learning models. There are various cracks in the dataset with different widths in a range of 0.06 mm to 25 mm. The distribution of the dataset is shown in Table~\ref{tab:distribution}.
+
+4 samples from each combination is taken from the dataset and can be seen in Figure~\ref{fig:1-samples}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.45\textwidth]{1-samples} 
+    \caption{4 samples for each combination from the SDNET2018 dataset.}
+    \label{fig:1-samples}
+\end{figure}
+
+
+\begin{table}[h]
+\caption{SDNET2018 Dataset Distribution}
+\label{tab:distribution}
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Surface Type} & \textbf{Crack} & \textbf{Non-Crack} \\
+\hline
+Bridge Deck & 2,025 & 11,595 \\
+Wall        & 3,851 & 14,287 \\
+Pavement    & 2,608 & 21,726 \\
+\hline
+\end{tabular}
+\end{table}
+
+
+\section{Methodology}
+\subsection{Two-Stage Pipeline}
+Grayscale preprocessing as applied as it is used by Zhao et al \cite{zhao2021}. 4 transformed samples from each combination is shown in Figure~\ref{fig:2-transformed-samples}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.45\textwidth]{2-transformed-samples} 
+    \caption{4 transformed samples for each combination from the SDNET2018 dataset.}
+    \label{fig:2-transformed-samples}
+\end{figure}
+
+ResNet18 is used for both stages. In Stage 1, a binary classifier predicts whether a crack exists. In Stage 2, the model classifies the surface type, but only for images identified as crack.
+
+\subsection{Hyperparameter Selection}
+Hyperparameters are manually tuned based on the performancence. The selection process of the hyperparameters are drived by iterative experimentation and analysis of training and validation performance. The primary focus during this experimentations is to minimize overfitting while maintaining the accuracy.
+
+Adam optimizer has been used. 
+
+For learning rate, $1 \times 10^{-3}$, $5 \times 10^{-4}$ and $1 \times 10^{-4}$ are tested. For the crack detection $1 \times 10^{-3}$ and for the surface type classification $5 \times 10^{-4}$ is selected for faster convergence. Also, learning rate schedulers have been utilized.
+
+As the learning rate scheduler, StepLR is used for crack model. Step size is selected as 2 with gamma 0.1. On the other hand, for surface model, to dynamically adjust the learning rate based on the validation loss ReduceLROnPlateau is used with 0.1 factor and 2 patience. 
+
+For weigth decay $1 \times 10^{-4}$ and $5 \times 10^{-4}$ is tested. $5 \times 10^{-4}$ gave better results for the crack detection while $1 \times 10^{-4}$ gives better results for surface type classification.
+
+To prevent overfitting, dropout layer is implemented for both of the models. Values 0.4, 0.5 and 0.6 are tested. For crack model, 0.6 is selected while for surface model 0.5 is used.
+
+In order to address the class imbalance between crack and non-crack samples, CrossEntropyLoss with class weights have been used for the crack model. Since there is not such an issue in the surface model, it is used without class weights.
+
+For crack model, Softmax treshold have been tested with 0.4, 0.45 and 0.5. For the best precision/recall trade-off, 0.5 is selected.
+
+Batch size is tested with 16, 32 and 64. For a balanced memory usage and training speed, 32 is selected.
+
+\subsubsection{Crack Detection}
+\begin{itemize}
+    \item Learning Rate: 0.001
+    \item Optimizer: Adam
+    \item Batch Size: 32
+    \item Epochs: 30 (with early stopping at 7)
+    \item Loss Functions: Cross-Entropy
+    \item Regularization: Early stopping and StepLR scheduler.
+\end{itemize}
+
+\subsubsection{Surface Type Classification}
+\begin{itemize}
+    \item Learning Rate: 0.0005
+    \item Optimizer: Adam
+    \item Batch Size: 32
+    \item Epochs: 7 (with early stopping at 7)
+    \item Loss Functions: Cross-Entropy
+    \item Regularization: Early stopping and ReduceLROnPlateau scheduler.
+\end{itemize}
+
+While selecting the hyperparameters, precision, recall metrics and confusion matrices have been analyzed to evaluate the impact of the changes on the hyperparameters. The loss curves for training and validation was monitored to diagnose overfitting and underfitting.
+
+The selected hyperparameters resulted in improved recall for Crack detection (71\%) and high validation accuracy for surface classification.
+
+\section{Results}
+
+\subsection{Crack Detection}
+The accuracy curves shown in Figure~\ref{fig:5-stage1-accuracy}. shows the progression of training and validation accuracy across epochs. Training accuracy steadily increases, indicating effective learning by the model. The curve plateaus after epoch 5, suggesting convergence. Validation accuracy peaks at epoch 3 and fluctuates slightly afterwards. The consistent gap between training and validation accuracy suggests good generalization, with minimal overfitting.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.45\textwidth]{5-stage1-accuracy} 
+    \caption{Training and validation accuracies for Crack Detection}
+    \label{fig:5-stage1-accuracy}
+\end{figure}
+
+The loss curves shown in Figure~\ref{fig:3-stage1-loss} illustrates the behaviour of training and validation loss over iterations. Training loss decreases steadily, showing effective optimization. The curve flattens after 5000 iterations, indicating convergence. Validation loss closely follows the training loss, with a slight plateau after 4500 iterations. The absence of significant divergence between training and validation loss suggests minimal overfitting.
+
+The model generalizes well, as evidenced by the close alignment of training and validation metrics. Validation accuracy fluctuations may be due to data imbalance or noise in the validation set. Both accuracy and loss curves indicate convergence, with no major signs of instability.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.45\textwidth]{3-stage1-loss} 
+    \caption{Training and validation losses for Crack Detection}
+    \label{fig:3-stage1-loss}
+\end{figure}
+
+The classification report is shown in Table~\ref{tab:crack-classification-report}. High precision and recall indicate the model performs well in identifying non-crack surfaces.
+The F1-score of 93\% reflects a balanced performance for this majority class. On the other hand, recall (71\%) is significantly improved, suggesting the model is effective at identifying cracks. Precision (61\%) is lower, indicating some false positives for the crack class. The F1-score of 65\% highlights the trade-off between precision and recall for this minority class.
+
+The disparity in support between the Non-Crack and Crack classes (7088 vs. 1327) reflects the dataset's imbalance. Class weighting and threshold adjustment have improved recall for the crack class but at the cost of precision. The overall metrics demonstrate the model's ability to generalize well across both classes. The recall improvement for the crack class is critical for real-world applications where detecting cracks is a priority.
+
+\begin{table}[h!]
+\centering
+\caption{Classification Report for Crack Detection}
+\label{tab:crack-classification-report}
+\begin{tabular}{lcccc}
+\hline
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} & \textbf{Support} \\
+\hline
+Non-crack & 0.94 & 0.91 & 0.93 & 7088 \\
+Crack    & 0.61 & 0.71 & 0.65 & 1327 \\
+\hline
+\end{tabular}
+\end{table}
+
+The confusion matrix can be seen in Table~\ref{tab:crack-confusion}. The model performs well in identifying non-crack surfaces, with a high number of true positives. False negatives are relatively low, indicating strong recall for this majority class. The model correctly identifies 938 cracks, showing improved recall for the minority class. False negatives (389) highlight the challenge of detecting cracks, which may be due to class imbalance or subtle features in the dataset.
+
+\begin{table}[h!]
+\centering
+\caption{Confusion Matrix for Crack Detection}
+\label{tab:crack-confusion}
+\begin{tabular}{c|cc}
+\hline
+\textbf{Actual \textbackslash{} Predicted} & \textbf{Non-Crack} & \textbf{Crack} \\
+\hline
+\textbf{Non-Crack} & 6480 & 608 \\
+\textbf{Crack}    & 389  & 938 \\
+\hline
+\end{tabular}
+\end{table}
+
+
+\subsection{Surface Type Classification}
+The accuracy curves in Figure~\ref{fig:6-stage2-accuracy} show the progression of training and validation accuracy across epochs. Training accuracy consistently improves, reaching near-perfect levels by epoch 7. The curve indicates effective learning and convergence. Validation accuracy fluctuates across epochs, with a dip at epoch 3 and recovery afterward. The gap between training and validation accuracy is minimal, suggesting good generalization.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.45\textwidth]{6-stage2-accuracy} 
+    \caption{Training and validation losses for Crack Detection}
+    \label{fig:6-stage2-accuracy}
+\end{figure}
+
+The training and validation loss curves are shown in Figure~\ref{fig:4-stage2-loss}. Training loss decreases steadily, showing effective optimization. The curve flattens after 6000 iterations, indicating convergence. Validation loss exhibits significant fluctuations, peaking around iteration 3000 and stabilizing afterwards. But the losses are very small. Considering other factors as well, this might be very minimal overfitting.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.45\textwidth]{4-stage2-loss} 
+    \caption{Training and validation losses for Crack Detection}
+    \label{fig:4-stage2-loss}
+\end{figure}
+
+
+Classification report is shown in Table~\ref{tab:surface-classification-report}. High precision and recall indicate the model performs well in identifying deck surfaces. The F1-score of 98\% reflects balanced performance for this class. Near-perfect precision and recall demonstrate the model's ability to classify pavement surfaces accurately. The F1-score of 99\% highlights the robustness of the model for this majority class. Similar to pavement, the model achieves near-perfect metrics for wall surfaces. The F1-score of 99\% indicates excellent generalization for this class.
+
+The model achieves high accuracy across all surface types, with minimal misclassifications. The balanced precision, recall, and F1-scores suggest the model generalizes well to unseen data.
+\begin{table}[h!]
+\centering
+\caption{Classification Report for Surface Type Classification}
+\label{tab:surface-classification-report}
+\begin{tabular}{lcccc}
+\hline
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} & \textbf{Support} \\
+\hline
+Deck           & 0.98               & 0.99            & 0.98              & 2030             \\
+Pavement       & 0.99               & 0.99            & 0.99              & 3630             \\
+Wall           & 0.99               & 0.99            & 0.99              & 2755             \\
+\hline
+\end{tabular}
+\end{table}
+
+Confusion matrix can be seen in Table~\ref{tab:surface-confusion}. The model performs well in identifying deck surfaces, with minimal false positives and negatives. Misclassifications are evenly distributed across other surface types. Pavement surfaces are classified with high accuracy, as evidenced by the large number of true positives. False positives and negatives are minimal, indicating strong generalization. Wall surfaces are also classified accurately, with slightly higher false positives and negatives compared to other classes. Misclassifications are distributed across deck and pavement surfaces.
+\begin{table}[h!]
+\centering
+\caption{Confusion Matrix for Surface Type Classification}
+\label{tab:surface-confusion}
+\begin{tabular}{c|ccc}
+\hline
+\textbf{Actual \textbackslash{} Predicted} & \textbf{Deck} & \textbf{Pavement} & \textbf{Wall} \\
+\hline
+\textbf{Deck}     & 2001 & 20   & 9    \\
+\textbf{Pavement} & 17   & 3605 & 8    \\
+\textbf{Wall}     & 17   & 22   & 2716 \\
+\hline
+\end{tabular}
+\end{table}
+
+
+
+\section{Conclusion and Discussion}
+The two-stage framework for crack detection and surface type classification demonstrates strong performance in identifying cracks and classifying surface types. 
+
+The model accurately identifies cracks with high probabilities (e.g., 1.00, 0.99, 0.91). Surface type classification is robust, achieving perfect probabilities (1.00) for Deck, Pavement, and Wall surfaces. Some examples of correct crack and surface type classification is shown in Figure~\ref{fig:correct-crack}.
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{7048-172.jpg}
+        \caption{CD Deck}
+        \label{fig:deck}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{095-83.jpg}
+        \caption{Crack Pavement}
+        \label{fig:pavement}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{7119-190.jpg}
+        \caption{Crack Wall}
+        \label{fig:wall}
+    \end{subfigure}
+    \caption{Example images of correct classifications}
+    \label{fig:correct-crack}
+\end{figure}
+
+The model successfully identifies non-crack samples with low crack probabilities (e.g., 0.35, 0.05, 0.26). Surface classification is appropriately skipped for non-crack samples. Some correct classification examples of non crack samples are shown in Figure~\ref{fig:correct-non-crack}.
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{7037-131.jpg}
+        \caption{Non-crack Deck}
+        \label{fig:deck}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{052-30.jpg}
+        \caption{Non-crack Pavement}
+        \label{fig:pavement}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{7140-97.jpg}
+        \caption{Non-crack Wall}
+        \label{fig:wall}
+    \end{subfigure}
+    \caption{Example images of correct classifications}
+    \label{fig:correct-non-crack}
+\end{figure}
+
+Some non-crack samples are misclassified as crack, with moderate crack probabilities (e.g., 0.84, 0.79, 0.76). Surface classification remains accurate despite the crack detection error. Some examples of this misclassification is shown in Figure~\ref{fig:mis-non-crack}. As it can be seen from the examples, there are some defects on the surface, but not cracks. This shows the model classifies some of the real life conditions as cracks.
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{7034-84.jpg}
+        \caption{Non-crack Deck}
+        \label{fig:deck}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{059-50.jpg}
+        \caption{Non-crack Pavement}
+        \label{fig:pavement}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{7074-157.jpg}
+        \caption{Non-crack Wall}
+        \label{fig:wall}
+    \end{subfigure}
+    \caption{Misclassified examples classified as crack}
+    \label{fig:mis-non-crack}
+\end{figure}
+
+
+A few crack samples are misclassified as non-crack, with low crack probabilities (e.g., 0.32, 0.05, 0.40). Surface classification is skipped due to the crack detection error. As it can be seen from Figure~\ref{fig:mis-crack}, the misclassified examples is even hard for humans to see the cracks. They contains very narrow cracks.
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{7003-163.jpg}
+        \caption{Crack Deck}
+        \label{fig:deck}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{004-146.jpg}
+        \caption{Crack Pavement}
+        \label{fig:pavement}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.32\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{7103-152.jpg}
+        \caption{Crack Wall}
+        \label{fig:wall}
+    \end{subfigure}
+    \caption{Example images of different surface types: Deck, Pavement, and Wall.}
+    \label{fig:mis-crack}
+\end{figure}
+
+The two-stage framework effectively addresses the challenges of crack detection and surface type classification, achieving high accuracy and robust generalization. The method achieves strong results with manually tuned ResNet-18 models. This framework provides a solid foundation for real-world applications in infrastructure assessment and maintenance. While the results are promising, further refinements can be applied to optimize precision-recall trade-offs and reduce misclassifications. Future work may involve segmentation or attention mechanisms for further enhancement.
+
+\begin{thebibliography}{1}
+\bibitem{maguire2018}
+M.~Maguire, S.~Dorafshan, and R.~J. Thomas, "SDNET2018: A Concrete Crack Image Dataset for Machine Learning Applications," Utah State University, 2018.
+
+\bibitem{dorafshan2018}
+S.~Dorafshan, R.~J. Thomas, and M.~Maguire, "SDNET2018: An Annotated Image Dataset for Non-Contact Concrete Crack Detection Using Deep Convolutional Neural Networks," \emph{Data in Brief}, vol. 21, pp. 1664--1668, 2018.
+
+\bibitem{zhao2021}
+N.~Zhao, Y.~Jiang, and Y.~Song, "Recognition and Classification of Concrete Cracks under Strong Interference Based on Convolutional Neural Network," \emph{Traitement du Signal}, vol. 38, no. 3, pp. 911--917, 2021.
+\end{thebibliography}
+
+\end{document}
